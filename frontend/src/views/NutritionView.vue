@@ -691,6 +691,7 @@ import BrandMark from '../components/BrandMark.vue'
 import AppNavigation from '../components/AppNavigation.vue'
 import DateNavigator from '../components/DateNavigator.vue'
 import { apiEndpoint } from '../config/appConfig'
+import { fetchWithTimeout } from '../services/apiClient'
 import { loadCurrentProfilePreferences } from '../services/profilePreferences'
 import { loadHydration, saveHydration } from '../services/hydration'
 import {
@@ -1351,7 +1352,7 @@ const updateNutrition = async () => {
 
     if (!idToken) throw new Error('Your session has expired. Please sign in again.')
 
-    const response = await fetch(
+    const response = await fetchWithTimeout(
       apiEndpoint('nutrition'),
       {
         method: 'PUT',
@@ -1394,7 +1395,7 @@ const loadNutrition = async () => {
 
     if (!idToken) throw new Error('Your session has expired. Please sign in again.')
 
-    const response = await fetch(
+    const response = await fetchWithTimeout(
       apiEndpoint('nutrition'),
       {
         method: 'GET',
@@ -1504,7 +1505,7 @@ const saveNutrition = async () => {
 
     if (!idToken) throw new Error('Your session has expired. Please sign in again.')
 
-    const response = await fetch(
+    const response = await fetchWithTimeout(
       apiEndpoint('nutrition'),
       {
         method: 'POST',
@@ -1552,7 +1553,7 @@ const deleteNutrition = async (nutritionId) => {
 
     if (!idToken) throw new Error('Your session has expired. Please sign in again.')
 
-    const response = await fetch(
+    const response = await fetchWithTimeout(
       apiEndpoint(`nutrition/${encodeURIComponent(nutritionId)}`),
       {
         method: 'DELETE',

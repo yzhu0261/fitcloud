@@ -35,6 +35,11 @@ defineProps({
           <h1>{{ title }}</h1>
           <p class="description">{{ description }}</p>
           <slot />
+          <nav class="auth-legal-links" aria-label="Legal information">
+            <RouterLink to="/privacy">Privacy</RouterLink>
+            <span aria-hidden="true">·</span>
+            <RouterLink to="/terms">Terms</RouterLink>
+          </nav>
         </div>
       </section>
     </div>
@@ -168,6 +173,9 @@ defineProps({
 :deep(.auth-switch) { margin: 28px 0 0; color: #606c7a; font-size: 1.06rem; line-height: 1.5; text-align: center; }
 :deep(.auth-switch a),
 :deep(.text-button) { border: 0; background: transparent; color: #172033; font: inherit; font-weight: 800; text-decoration: none; cursor: pointer; }
+.auth-legal-links { margin-top: 24px; display: flex; justify-content: center; gap: 8px; color: #9aa39f; font-size: .85rem; }
+.auth-legal-links a { color: #68766f; font-weight: 700; text-decoration: none; }
+.auth-legal-links a:hover { color: #173f34; text-decoration: underline; }
 
 @media (max-width: 880px) {
   .auth-page { padding: 0; place-items: stretch; background: #fffefd; }

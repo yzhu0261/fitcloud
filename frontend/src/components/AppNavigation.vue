@@ -21,6 +21,11 @@ const items = [
       <span>{{ item.label }}</span>
     </RouterLink>
   </nav>
+  <nav class="legal-navigation" aria-label="Legal information">
+    <RouterLink to="/privacy">Privacy</RouterLink>
+    <span aria-hidden="true">·</span>
+    <RouterLink to="/terms">Terms</RouterLink>
+  </nav>
 </template>
 
 <style scoped>
@@ -30,4 +35,7 @@ const items = [
 .icon-shell { width: 34px; height: 34px; display: grid; flex: 0 0 auto; place-items: center; border: 1px solid #e2e9e4; border-radius: 11px; background: #fff; box-shadow: 0 3px 10px rgba(30, 64, 53, .05); }
 .navigation-item.router-link-exact-active { background: #e8f4bd; color: #173f34; font-weight: 800; }
 .navigation-item.router-link-exact-active .icon-shell { border-color: rgba(116, 153, 49, .22); background: rgba(255, 255, 255, .72); box-shadow: 0 5px 14px rgba(77, 111, 48, .12); }
+.legal-navigation { margin: 15px 12px 0; padding-top: 14px; display: flex; gap: 7px; border-top: 1px solid #e8ede9; color: #a0aaa5; font-size: .76rem; }
+.legal-navigation a { color: #78857f; font-weight: 700; text-decoration: none; }
+.legal-navigation a:hover { color: #173f34; text-decoration: underline; }
 </style>

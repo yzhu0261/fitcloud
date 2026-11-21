@@ -8,6 +8,7 @@ import AppNavigation from '../components/AppNavigation.vue'
 import AppIcon from '../components/AppIcon.vue'
 import DateNavigator from '../components/DateNavigator.vue'
 import { API_BASE_URL } from '../config/appConfig'
+import { fetchWithTimeout } from '../services/apiClient'
 import {
   getTodayPlanDay,
   loadWeeklyPlan,
@@ -563,7 +564,7 @@ const saveWorkout = async () => {
     const session = await fetchAuthSession()
     const idToken = session.tokens?.idToken?.toString()
 
-    const response = await fetch(
+    const response = await fetchWithTimeout(
       `${API_URL}/workouts`,
       {
         method: 'POST',
@@ -619,7 +620,7 @@ const loadWorkouts = async () => {
 
     if (!idToken) throw new Error('Your session has expired. Please sign in again.')
 
-    const response = await fetch(`${API_URL}/workouts`, {
+    const response = await fetchWithTimeout(`${API_URL}/workouts`, {
       method: 'GET',
       headers: {
         Authorization: `Bearer ${idToken}`,
@@ -653,7 +654,7 @@ const deleteWorkout = async (workoutId) => {
 
     if (!idToken) throw new Error('Your session has expired. Please sign in again.')
 
-    const response = await fetch(
+    const response = await fetchWithTimeout(
       `${API_URL}/workouts?workoutId=${encodeURIComponent(workoutId)}`,
       {
         method: 'DELETE',
@@ -720,7 +721,7 @@ const updateWorkout = async () => {
 
     if (!idToken) throw new Error('Your session has expired. Please sign in again.')
 
-    const response = await fetch(`${API_URL}/workouts`, {
+    const response = await fetchWithTimeout(`${API_URL}/workouts`, {
       method: 'PUT',
       headers: {
         Authorization: `Bearer ${idToken}`,

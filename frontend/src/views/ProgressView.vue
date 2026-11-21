@@ -8,6 +8,7 @@ import AppNavigation from '../components/AppNavigation.vue'
 import { loadBodyProgress } from '../services/bodyMetrics'
 import { loadHydrationHistory } from '../services/hydration'
 import { API_BASE_URL } from '../config/appConfig'
+import { fetchWithTimeout } from '../services/apiClient'
 
 const API_URL = API_BASE_URL
 
@@ -802,10 +803,10 @@ const loadProgress = async () => {
     hydrationHistory.value = loadHydrationHistory(currentUser.username)
 
     const [workoutRequest, nutritionRequest, bodyRequest] = await Promise.allSettled([
-      fetch(`${API_URL}/workouts`, {
+      fetchWithTimeout(`${API_URL}/workouts`, {
         headers: { Authorization: `Bearer ${idToken}` },
       }),
-      fetch(`${API_URL}/nutrition`, {
+      fetchWithTimeout(`${API_URL}/nutrition`, {
         headers: { Authorization: `Bearer ${idToken}` },
       }),
       loadBodyProgress().catch(() => null),

@@ -1,5 +1,6 @@
 <script setup>
 import { computed } from 'vue'
+import { shiftLocalDate } from '../utils/localDate'
 
 const props = defineProps({
   modelValue: { type: String, required: true },
@@ -10,20 +11,9 @@ const props = defineProps({
 const emit = defineEmits(['update:modelValue'])
 const isLatestDate = computed(() => props.modelValue >= props.max)
 
-const toLocalDate = (date) => {
-  const year = date.getFullYear()
-  const month = String(date.getMonth() + 1).padStart(2, '0')
-  const day = String(date.getDate()).padStart(2, '0')
-  return `${year}-${month}-${day}`
-}
-
 const changeDate = (days) => {
-  const date = new Date(`${props.modelValue}T12:00:00`)
-  if (Number.isNaN(date.getTime())) return
-
-  date.setDate(date.getDate() + days)
-  const nextDate = toLocalDate(date)
-  if (nextDate <= props.max) emit('update:modelValue', nextDate)
+  const nextDate = shiftLocalDate(props.modelValue, days)
+  if (nextDate && nextDate <= props.max) emit('update:modelValue', nextDate)
 }
 
 const updateFromInput = (event) => {

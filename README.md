@@ -35,8 +35,14 @@ such as the OpenAI API key must remain in AWS Secrets Manager and must never use
 a `VITE_` variable.
 
 Every push or pull request to `main` runs the GitHub Actions frontend workflow,
-which installs locked dependencies, lints the source, and creates a production
-build.
+which installs locked dependencies, lints the source, runs the automated tests,
+and creates a production build. Run the same checks locally from `frontend`:
+
+```powershell
+npm run lint
+npm test
+npm run build
+```
 
 ## AI Coach
 

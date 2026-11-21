@@ -1,5 +1,6 @@
 import { fetchAuthSession, getCurrentUser } from 'aws-amplify/auth'
 import { PLANS_API_URL } from '../config/appConfig'
+import { fetchWithTimeout } from './apiClient'
 
 const PLAN_UPDATED_EVENT = 'repvelta-weekly-plan-updated'
 const plansApiUrl = PLANS_API_URL
@@ -49,7 +50,7 @@ const requestPlansApi = async (options = {}, query = '') => {
 
   if (!idToken) throw new Error('Your session has expired. Please sign in again.')
 
-  const response = await fetch(`${plansApiUrl}${query}`, {
+  const response = await fetchWithTimeout(`${plansApiUrl}${query}`, {
     ...options,
     headers: {
       Authorization: `Bearer ${idToken}`,

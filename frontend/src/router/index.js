@@ -45,6 +45,16 @@ const router = createRouter({
       },
     },
     {
+      path: '/privacy',
+      name: 'privacy',
+      component: () => import('../views/PrivacyView.vue'),
+    },
+    {
+      path: '/terms',
+      name: 'terms',
+      component: () => import('../views/TermsView.vue'),
+    },
+    {
       path: '/dashboard',
       name: 'dashboard',
       component: DashboardView,

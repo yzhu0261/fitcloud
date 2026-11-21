@@ -50,6 +50,12 @@ const handleLogout = async () => {
         Logout
       </button>
     </div>
+
+    <nav class="home-legal-links" aria-label="Legal information">
+      <RouterLink to="/privacy">Privacy Policy</RouterLink>
+      <span aria-hidden="true">·</span>
+      <RouterLink to="/terms">Terms of Use</RouterLink>
+    </nav>
   </main>
 </template>
 
@@ -101,4 +107,8 @@ const handleLogout = async () => {
   cursor: pointer;
   box-shadow: 0 8px 22px rgba(121, 168, 50, 0.18);
 }
+
+.home-legal-links { margin-top: 28px; display: flex; justify-content: center; gap: 9px; color: #91a09a; font-size: .88rem; }
+.home-legal-links a { color: #617169; font-weight: 700; text-decoration: none; }
+.home-legal-links a:hover { color: #173f34; text-decoration: underline; }
 </style>

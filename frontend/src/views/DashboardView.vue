@@ -7,6 +7,7 @@ import BrandMark from '../components/BrandMark.vue'
 import AppNavigation from '../components/AppNavigation.vue'
 import AppIcon from '../components/AppIcon.vue'
 import { apiEndpoint } from '../config/appConfig'
+import { fetchWithTimeout } from '../services/apiClient'
 import { loadBodyProgress } from '../services/bodyMetrics'
 import { loadCurrentProfilePreferences } from '../services/profilePreferences'
 import { hydrationUpdatedEvent, loadHydration } from '../services/hydration'
@@ -52,7 +53,7 @@ const loadWorkouts = async () => {
     throw new Error('Your session has expired. Please sign in again.')
   }
 
-  const response = await fetch(
+  const response = await fetchWithTimeout(
     apiEndpoint('workouts'),
     {
       method: 'GET',
@@ -74,7 +75,7 @@ const loadNutrition = async () => {
   const session = await fetchAuthSession()
   const idToken = session.tokens?.idToken?.toString()
 
-  const response = await fetch(
+  const response = await fetchWithTimeout(
     apiEndpoint('nutrition'),
     {
       headers: { Authorization: `Bearer ${idToken}` },

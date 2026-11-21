@@ -5,6 +5,7 @@ import BrandMark from '../components/BrandMark.vue'
 import AppNavigation from '../components/AppNavigation.vue'
 import UserAvatar from '../components/UserAvatar.vue'
 import { API_BASE_URL } from '../config/appConfig'
+import { fetchWithTimeout } from '../services/apiClient'
 import {
   deleteCurrentProfilePreferences,
   loadCurrentProfilePreferences,
@@ -319,7 +320,7 @@ const downloadAccountData = async () => {
     if (!idToken) throw new Error('Your session has expired. Please sign in again.')
 
     const fetchRecords = async (path, property) => {
-      const response = await fetch(`${API_URL}${path}`, {
+      const response = await fetchWithTimeout(`${API_URL}${path}`, {
         headers: { Authorization: `Bearer ${idToken}` },
       })
       const result = await response.json()

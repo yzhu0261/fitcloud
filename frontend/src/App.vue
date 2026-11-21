@@ -3,6 +3,7 @@ import { computed } from 'vue'
 import { RouterView, useRoute } from 'vue-router'
 import AiCoachWidget from './components/AiCoachWidget.vue'
 import MobileNavigation from './components/MobileNavigation.vue'
+import NetworkStatus from './components/NetworkStatus.vue'
 
 const route = useRoute()
 const showCoachWidget = computed(
@@ -15,6 +16,7 @@ const showMobileNavigation = computed(() => route.meta.requiresAuth)
   <div :class="{ 'authenticated-app': showMobileNavigation }">
     <RouterView />
   </div>
+  <NetworkStatus />
   <AiCoachWidget v-if="showCoachWidget" />
   <MobileNavigation v-if="showMobileNavigation" />
 </template>

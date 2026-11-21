@@ -1,5 +1,6 @@
 import { fetchAuthSession, getCurrentUser } from 'aws-amplify/auth'
 import { PROFILE_API_URL } from '../config/appConfig'
+import { fetchWithTimeout } from './apiClient'
 
 const DEFAULT_PROFILE = Object.freeze({
   profileConfigured: false,
@@ -76,7 +77,7 @@ export const loadCurrentProfilePreferences = async () => {
   const localProfile = loadProfilePreferences(user.username)
 
   try {
-    const response = await fetch(PROFILE_API_URL, {
+    const response = await fetchWithTimeout(PROFILE_API_URL, {
       headers: { Authorization: await getProfileAuthorization() },
     })
 
@@ -100,7 +101,7 @@ export const saveCurrentProfilePreferences = async (profile) => {
   const normalizedProfile = storeProfilePreferences(user.username, profile)
 
   try {
-    const response = await fetch(PROFILE_API_URL, {
+    const response = await fetchWithTimeout(PROFILE_API_URL, {
       method: 'PUT',
       headers: {
         Authorization: await getProfileAuthorization(),
@@ -121,7 +122,7 @@ export const saveCurrentProfilePreferences = async (profile) => {
 
 export const deleteCurrentProfilePreferences = async () => {
   const user = await getCurrentUser()
-  const response = await fetch(PROFILE_API_URL, {
+  const response = await fetchWithTimeout(PROFILE_API_URL, {
     method: 'DELETE',
     headers: { Authorization: await getProfileAuthorization() },
   })

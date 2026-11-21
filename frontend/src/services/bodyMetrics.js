@@ -1,5 +1,6 @@
 import { fetchAuthSession, getCurrentUser } from 'aws-amplify/auth'
 import { BODY_METRICS_API_URL } from '../config/appConfig'
+import { fetchWithTimeout } from './apiClient'
 
 const apiUrl = BODY_METRICS_API_URL
 const storagePrefix = 'repvelta-body-metrics'
@@ -34,7 +35,7 @@ const requestApi = async (options = {}, query = '') => {
 
   if (!idToken) throw new Error('Your session has expired. Please sign in again.')
 
-  const response = await fetch(`${apiUrl}${query}`, {
+  const response = await fetchWithTimeout(`${apiUrl}${query}`, {
     ...options,
     headers: {
       Authorization: `Bearer ${idToken}`,

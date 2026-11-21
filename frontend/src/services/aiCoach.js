@@ -1,6 +1,7 @@
 import { fetchAuthSession } from 'aws-amplify/auth'
 import { loadCurrentProfilePreferences } from './profilePreferences'
 import { AI_COACH_API_URL } from '../config/appConfig'
+import { fetchWithTimeout } from './apiClient'
 
 const apiUrl = AI_COACH_API_URL
 
@@ -42,7 +43,8 @@ export const requestCoachReply = async (message, messages = []) => {
   }
 
   const preferences = await loadCurrentProfilePreferences()
-  const response = await fetch(apiUrl, {
+  const response = await fetchWithTimeout(apiUrl, {
+    timeoutMs: 35000,
     method: 'POST',
     headers: {
       Authorization: `Bearer ${idToken}`,
