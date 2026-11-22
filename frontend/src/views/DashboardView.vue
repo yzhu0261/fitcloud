@@ -10,7 +10,11 @@ import { apiEndpoint } from '../config/appConfig'
 import { fetchWithTimeout } from '../services/apiClient'
 import { loadBodyProgress } from '../services/bodyMetrics'
 import { loadCurrentProfilePreferences } from '../services/profilePreferences'
-import { hydrationUpdatedEvent, loadHydration } from '../services/hydration'
+import {
+  hydrationUpdatedEvent,
+  loadHydration,
+  syncHydrationHistory,
+} from '../services/hydration'
 import {
   getTodayPlanDay,
   loadWeeklyPlan,
@@ -146,6 +150,7 @@ const loadTodayHydration = async () => {
   try {
     const user = await getCurrentUser()
     hydrationUsername.value = user.username
+    await syncHydrationHistory(user.username)
     todayHydration.value = loadHydration(user.username, toLocalDate(new Date()))
   } catch {
     hydrationUsername.value = ''

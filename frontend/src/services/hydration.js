@@ -1,4 +1,9 @@
 import { getCurrentUser } from 'aws-amplify/auth'
+import {
+  isUserDataCloudEnabled,
+  loadUserDataPrefix,
+  saveUserData,
+} from './userData.js'
 
 const HYDRATION_PREFIX = 'repvelta:hydration'
 
@@ -32,6 +37,17 @@ export const loadHydration = (username, date) => {
   }
 }
 
+const loadStoredHydration = (username, date) => {
+  const key = getHydrationStorageKey(username, date)
+
+  try {
+    const value = JSON.parse(localStorage.getItem(key) || 'null') || {}
+    return { ...normaliseHydration(value), updatedAt: String(value.updatedAt || '') }
+  } catch {
+    return { ...normaliseHydration(), updatedAt: '' }
+  }
+}
+
 export const loadHydrationHistory = (username) => {
   if (!username) return []
 
@@ -58,7 +74,12 @@ export const saveHydration = (username, date, hydration) => {
 
   if (!key) return savedHydration
 
-  localStorage.setItem(key, JSON.stringify(savedHydration))
+  const record = { ...savedHydration, updatedAt: new Date().toISOString() }
+  localStorage.setItem(key, JSON.stringify(record))
+
+  if (isUserDataCloudEnabled()) {
+    void saveUserData(`hydration#${date}`, record).catch(() => {})
+  }
   window.dispatchEvent(
     new CustomEvent(hydrationUpdatedEvent, {
       detail: { username, date, ...savedHydration },
@@ -66,6 +87,46 @@ export const saveHydration = (username, date, hydration) => {
   )
 
   return savedHydration
+}
+
+export const syncHydrationHistory = async (username) => {
+  if (!username || !isUserDataCloudEnabled()) return loadHydrationHistory(username)
+
+  try {
+    const cloudItems = await loadUserDataPrefix('hydration')
+    const cloudDates = new Set()
+    const pendingUploads = []
+
+    cloudItems.forEach((item) => {
+      const date = String(item.key || '').replace(/^hydration#/, '')
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return
+
+      cloudDates.add(date)
+      const local = loadStoredHydration(username, date)
+      const cloud = {
+        ...normaliseHydration(item.value),
+        updatedAt: String(item.value?.updatedAt || item.updatedAt || ''),
+      }
+
+      if (local.updatedAt && local.updatedAt > cloud.updatedAt) {
+        pendingUploads.push(saveUserData(`hydration#${date}`, local))
+      } else {
+        localStorage.setItem(getHydrationStorageKey(username, date), JSON.stringify(cloud))
+      }
+    })
+
+    loadHydrationHistory(username).forEach((record) => {
+      if (cloudDates.has(record.date)) return
+      const local = loadStoredHydration(username, record.date)
+      pendingUploads.push(saveUserData(`hydration#${record.date}`, local))
+    })
+
+    await Promise.allSettled(pendingUploads)
+  } catch {
+    // Local hydration remains available when cloud sync is temporarily unavailable.
+  }
+
+  return loadHydrationHistory(username)
 }
 
 export const clearCurrentUserHydration = async () => {

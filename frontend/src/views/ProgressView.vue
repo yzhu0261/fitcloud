@@ -6,7 +6,7 @@ import UserProfileBadge from '../components/UserProfileBadge.vue'
 import BrandMark from '../components/BrandMark.vue'
 import AppNavigation from '../components/AppNavigation.vue'
 import { loadBodyProgress } from '../services/bodyMetrics'
-import { loadHydrationHistory } from '../services/hydration'
+import { syncHydrationHistory } from '../services/hydration'
 import { API_BASE_URL } from '../config/appConfig'
 import { fetchWithTimeout } from '../services/apiClient'
 
@@ -800,7 +800,7 @@ const loadProgress = async () => {
     }
 
     const currentUser = await getCurrentUser()
-    hydrationHistory.value = loadHydrationHistory(currentUser.username)
+    hydrationHistory.value = await syncHydrationHistory(currentUser.username)
 
     const [workoutRequest, nutritionRequest, bodyRequest] = await Promise.allSettled([
       fetchWithTimeout(`${API_URL}/workouts`, {

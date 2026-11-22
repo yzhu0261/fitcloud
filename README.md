@@ -137,12 +137,13 @@ Configure these environment variables:
 - `NUTRITION_TABLE=FitCloudNutrition`
 - `PLANS_TABLE_NAME=RepVeltaPlans`
 - `BODY_METRICS_TABLE=RepVeltaBodyMetrics`
+- `USER_DATA_TABLE=RepVeltaUserData`
 - `ALLOWED_ORIGIN=https://main.d4qy0pgoybda9.amplifyapp.com`
 
 Grant the Lambda role `dynamodb:GetItem`, `dynamodb:UpdateItem`, and
 `dynamodb:DeleteItem` on the profiles table. For account cleanup, also grant
 `dynamodb:Query` and `dynamodb:BatchWriteItem` on `FitCloudWorkouts`,
-`FitCloudNutrition`, `RepVeltaPlans`, and `RepVeltaBodyMetrics`. Attach it to Cognito-protected API
+`FitCloudNutrition`, `RepVeltaPlans`, `RepVeltaBodyMetrics`, and `RepVeltaUserData`. Attach it to Cognito-protected API
 Gateway `GET /profile`, `PUT /profile`, and `DELETE /profile` routes. The frontend
 keeps a local fallback when the cloud profile API is unavailable. If another API endpoint is used, set
 `VITE_PROFILE_API_URL` in the frontend environment.
@@ -164,5 +165,36 @@ Cognito-protected API Gateway `ANY /body-metrics` route and set the endpoint as
 per-user browser storage. The frontend uses `PATCH /body-metrics` to save a target
 weight in the same table under the reserved `GOAL` sort key, and calculates 7-day,
 30-day, and goal-progress summaries from the authenticated user's records.
+
+## Cloud user data
+
+`backend/user-data` stores small per-user records that previously existed only in
+browser storage. Hydration is the first synced data type; the frontend continues
+to write locally first and falls back to local data when the cloud endpoint is
+unavailable.
+
+Create an on-demand DynamoDB table named `RepVeltaUserData` with:
+
+- Partition key: `userId` (String)
+- Sort key: `dataKey` (String)
+
+Build and deploy `backend/user-data` as a Node.js 20 or later Lambda with handler
+`index.handler`. Configure:
+
+- `USER_DATA_TABLE=RepVeltaUserData`
+- `ALLOWED_ORIGIN=https://main.d4qy0pgoybda9.amplifyapp.com`
+
+Grant only `dynamodb:Query`, `dynamodb:PutItem`, and `dynamodb:DeleteItem` on the
+user-data table. Attach the Lambda to a Cognito-protected API Gateway
+`ANY /user-data` route, include `GET`, `PUT`, and `DELETE` in CORS, and configure:
+
+```text
+VITE_USER_DATA_API_URL=https://your-api-id.execute-api.ap-southeast-2.amazonaws.com/user-data
+```
+
+For complete account deletion, also add `USER_DATA_TABLE=RepVeltaUserData` to the
+profiles Lambda and grant its role `dynamodb:Query` and
+`dynamodb:BatchWriteItem` on this table. The updated profiles handler includes
+user-data records in its cleanup operation.
 
 ![RepVelta AWS Architecture](docs/architecture/fitcloud-aws-architecture.png)

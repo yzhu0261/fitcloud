@@ -15,7 +15,7 @@ import {
 import { clearCurrentUserActivityDrafts } from '../services/activityDrafts'
 import { clearCurrentUserBodyMetrics, loadBodyProgress } from '../services/bodyMetrics'
 import { clearCoachConversation, loadCoachConversation } from '../services/coachConversation'
-import { clearCurrentUserHydration, loadHydrationHistory } from '../services/hydration'
+import { clearCurrentUserHydration, syncHydrationHistory } from '../services/hydration'
 import {
   clearCurrentUserMealTemplates,
   getMealTemplateKey,
@@ -337,6 +337,7 @@ const downloadAccountData = async () => {
       loadCoachConversation(),
       getWorkoutTemplateKey().then(loadWorkoutTemplates),
       getMealTemplateKey().then(loadMealTemplates),
+      syncHydrationHistory(username.value),
     ])
     const warnings = []
     const resultValue = (index, fallback, label) => {
@@ -366,7 +367,7 @@ const downloadAccountData = async () => {
       coachConversation: resultValue(4, [], 'AI Coach conversation'),
       workoutTemplates: resultValue(5, [], 'Workout templates'),
       mealTemplates: resultValue(6, [], 'Meal templates'),
-      hydration: loadHydrationHistory(username.value),
+      hydration: resultValue(7, [], 'Hydration history'),
       warnings,
     }
     const blob = new Blob([JSON.stringify(exportData, null, 2)], {

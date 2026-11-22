@@ -693,7 +693,7 @@ import DateNavigator from '../components/DateNavigator.vue'
 import { apiEndpoint } from '../config/appConfig'
 import { fetchWithTimeout } from '../services/apiClient'
 import { loadCurrentProfilePreferences } from '../services/profilePreferences'
-import { loadHydration, saveHydration } from '../services/hydration'
+import { loadHydration, saveHydration, syncHydrationHistory } from '../services/hydration'
 import {
   getMealTemplateKey,
   loadMealTemplates,
@@ -1127,6 +1127,7 @@ const initializeHydration = async () => {
   try {
     const user = await getCurrentUser()
     hydrationUsername.value = user.username
+    await syncHydrationHistory(user.username)
     loadHydrationForDate()
   } catch {
     hydrationUsername.value = ''

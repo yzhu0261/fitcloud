@@ -27,6 +27,10 @@ const userDataTables = [
     tableName: process.env.BODY_METRICS_TABLE || 'RepVeltaBodyMetrics',
     sortKey: 'metricId',
   },
+  {
+    tableName: process.env.USER_DATA_TABLE || 'RepVeltaUserData',
+    sortKey: 'dataKey',
+  },
 ]
 
 const headers = {
@@ -191,7 +195,7 @@ export const handler = async (event) => {
 
       return response(200, {
         deleted: true,
-        resources: ['profile', 'workouts', 'nutrition', 'plans', 'bodyMetrics'],
+        resources: ['profile', 'workouts', 'nutrition', 'plans', 'bodyMetrics', 'userData'],
       })
     }
 
