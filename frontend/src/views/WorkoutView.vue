@@ -24,6 +24,7 @@ import {
   getWorkoutTemplateKey,
   loadWorkoutTemplates,
   saveWorkoutTemplates,
+  syncWorkoutTemplates,
 } from '../services/workoutTemplates'
 
 const route = useRoute()
@@ -87,7 +88,6 @@ const WORKOUT_TEMPLATES = [
   },
 ]
 
-const REST_TIMER_PRESETS = [60, 90, 120]
 const HISTORY_PAGE_SIZE = 6
 
 const toLocalDate = (date) => {
@@ -137,11 +137,6 @@ const historyActionNotice = ref('')
 const workoutHistoryLimit = ref(HISTORY_PAGE_SIZE)
 const workoutDraftKey = ref('')
 const workoutDraftNotice = ref('')
-const restDuration = ref(90)
-const restSecondsRemaining = ref(90)
-const restTimerRunning = ref(false)
-const restTimerComplete = ref(false)
-let restTimerId = null
 const today = computed(() => toLocalDate(new Date()))
 const selectedWorkoutDate = ref(requestedWorkoutDate())
 const isSelectedToday = computed(() => selectedWorkoutDate.value === today.value)
@@ -156,59 +151,6 @@ const selectedDateLabel = computed(() => {
     year: 'numeric',
   }).format(parsed)
 })
-const restTimerLabel = computed(() => {
-  const minutes = Math.floor(restSecondsRemaining.value / 60)
-  const seconds = String(restSecondsRemaining.value % 60).padStart(2, '0')
-  return `${minutes}:${seconds}`
-})
-const restTimerProgress = computed(() =>
-  Math.min(100, Math.max(0, ((restDuration.value - restSecondsRemaining.value) / restDuration.value) * 100)),
-)
-
-const stopRestTimer = () => {
-  if (restTimerId !== null) {
-    window.clearInterval(restTimerId)
-    restTimerId = null
-  }
-  restTimerRunning.value = false
-}
-
-const selectRestDuration = (seconds) => {
-  stopRestTimer()
-  restDuration.value = seconds
-  restSecondsRemaining.value = seconds
-  restTimerComplete.value = false
-}
-
-const toggleRestTimer = () => {
-  if (restTimerRunning.value) {
-    stopRestTimer()
-    return
-  }
-
-  if (restSecondsRemaining.value === 0) {
-    restSecondsRemaining.value = restDuration.value
-  }
-
-  restTimerComplete.value = false
-  restTimerRunning.value = true
-  restTimerId = window.setInterval(() => {
-    if (restSecondsRemaining.value <= 1) {
-      restSecondsRemaining.value = 0
-      restTimerComplete.value = true
-      stopRestTimer()
-      return
-    }
-
-    restSecondsRemaining.value -= 1
-  }, 1000)
-}
-
-const resetRestTimer = () => {
-  stopRestTimer()
-  restSecondsRemaining.value = restDuration.value
-  restTimerComplete.value = false
-}
 const linkedPlanDay = computed(() => {
   if (route.query.fromPlan !== '1' || !weeklyPlan.value?.days) return null
 
@@ -360,10 +302,17 @@ const applyWorkoutTemplate = (template) => {
   templateNotice.value = `${additions.length} exercises added from ${template.title}. Adjust the weight for your level before saving.`
 }
 
+const refreshWorkoutTemplates = async () => {
+  const key = workoutTemplateKey.value
+  if (key) customTemplates.value = await syncWorkoutTemplates(key)
+}
+
 const initializeWorkoutTemplates = async () => {
   try {
-    workoutTemplateKey.value = await getWorkoutTemplateKey()
-    customTemplates.value = loadWorkoutTemplates(workoutTemplateKey.value)
+    const key = await getWorkoutTemplateKey()
+    customTemplates.value = loadWorkoutTemplates(key)
+    customTemplates.value = await syncWorkoutTemplates(key)
+    workoutTemplateKey.value = key
   } catch {
     workoutTemplateKey.value = ''
     customTemplates.value = []
@@ -411,10 +360,11 @@ const saveCurrentAsTemplate = () => {
   ])
   customTemplateName.value = ''
   showTemplateForm.value = false
-  templateNotice.value = `${template.title} was saved to your templates on this device.`
+  templateNotice.value = `${template.title} was saved to your templates.`
 }
 
 const deleteCustomTemplate = (template) => {
+  if (!workoutTemplateKey.value) return
   const confirmed = window.confirm(`Delete the “${template.title}” workout template?`)
 
   if (!confirmed) return
@@ -806,6 +756,7 @@ watch([historySearch, historyDateFrom, historyDateTo], () => {
 })
 
 onMounted(() => {
+  window.addEventListener('online', refreshWorkoutTemplates)
   initializeWorkoutDraft()
   initializeWorkoutTemplates()
   loadWorkouts()
@@ -824,7 +775,7 @@ onMounted(() => {
   })
 })
 
-onUnmounted(stopRestTimer)
+onUnmounted(() => window.removeEventListener('online', refreshWorkoutTemplates))
 
 </script>
 
@@ -955,7 +906,7 @@ onUnmounted(stopRestTimer)
         <div v-if="customTemplates.length" class="custom-template-section">
           <div class="template-subheading">
             <strong>Your templates</strong>
-            <span>Saved on this device · {{ customTemplates.length }}/8</span>
+            <span>{{ customTemplates.length }}/8 saved templates</span>
           </div>
           <div class="template-grid">
             <article v-for="template in customTemplates" :key="template.id" class="template-card custom-template-card">
@@ -1001,43 +952,6 @@ onUnmounted(stopRestTimer)
         <p v-if="templateNotice" class="template-notice" aria-live="polite">
           {{ templateNotice }}
         </p>
-      </section>
-
-      <section class="rest-timer-card" aria-labelledby="rest-timer-heading">
-        <div class="rest-timer-copy">
-          <p>BETWEEN SETS</p>
-          <h2 id="rest-timer-heading">Rest timer</h2>
-          <span>Stay consistent without leaving your workout page.</span>
-        </div>
-
-        <div class="rest-timer-display" :class="{ complete: restTimerComplete }" aria-live="polite">
-          <strong>{{ restTimerLabel }}</strong>
-          <span>{{ restTimerComplete ? 'Ready for your next set' : restTimerRunning ? 'Resting…' : 'Ready when you are' }}</span>
-          <div class="rest-progress" role="progressbar" :aria-valuenow="Math.round(restTimerProgress)" aria-valuemin="0" aria-valuemax="100">
-            <span :style="{ width: `${restTimerProgress}%` }"></span>
-          </div>
-        </div>
-
-        <div class="rest-timer-controls">
-          <div class="rest-presets" aria-label="Rest timer duration">
-            <button
-              v-for="seconds in REST_TIMER_PRESETS"
-              :key="seconds"
-              type="button"
-              :class="{ active: restDuration === seconds }"
-              :aria-pressed="restDuration === seconds"
-              @click="selectRestDuration(seconds)"
-            >
-              {{ seconds }}s
-            </button>
-          </div>
-          <div class="rest-actions">
-            <button type="button" class="rest-primary" @click="toggleRestTimer">
-              {{ restTimerRunning ? 'Pause' : restSecondsRemaining === 0 ? 'Start again' : 'Start' }}
-            </button>
-            <button type="button" @click="resetRestTimer">Reset</button>
-          </div>
-        </div>
       </section>
 
       <!-- Add Exercise -->
@@ -1960,38 +1874,6 @@ onUnmounted(stopRestTimer)
   font-weight: 700;
 }
 
-/* Rest timer */
-
-.rest-timer-card {
-  margin-bottom: 24px;
-  padding: 24px 26px;
-  display: grid;
-  grid-template-columns: minmax(220px, 1fr) minmax(210px, .7fr) auto;
-  align-items: center;
-  gap: 28px;
-  border: 1px solid #cfddd4;
-  border-radius: 20px;
-  background: #173f34;
-  color: #fff;
-}
-
-.rest-timer-copy p { margin: 0 0 5px; color: #cbed63; font-size: .78rem; font-weight: 850; letter-spacing: .1em; }
-.rest-timer-copy h2 { margin: 0 0 7px; font-size: 1.45rem; }
-.rest-timer-copy span { color: #c9d8d2; font-size: .95rem; line-height: 1.45; }
-.rest-timer-display { min-width: 0; padding: 15px 18px; border-radius: 15px; background: rgba(255, 255, 255, .09); }
-.rest-timer-display.complete { background: rgba(203, 237, 99, .18); }
-.rest-timer-display strong { display: block; font-variant-numeric: tabular-nums; font-size: 2.45rem; line-height: 1; }
-.rest-timer-display > span { display: block; margin-top: 7px; color: #d5e1dc; font-size: .8rem; font-weight: 700; }
-.rest-progress { height: 6px; margin-top: 13px; overflow: hidden; border-radius: 999px; background: rgba(255, 255, 255, .16); }
-.rest-progress span { display: block; height: 100%; border-radius: inherit; background: #cbed63; transition: width .25s linear; }
-.rest-timer-controls { display: grid; gap: 10px; }
-.rest-presets, .rest-actions { display: flex; gap: 7px; }
-.rest-timer-controls button { min-height: 40px; padding: 8px 12px; border: 1px solid rgba(255, 255, 255, .22); border-radius: 10px; background: rgba(255, 255, 255, .08); color: #fff; font: inherit; font-size: .85rem; font-weight: 800; cursor: pointer; }
-.rest-timer-controls button:hover { border-color: #cbed63; }
-.rest-timer-controls button:focus-visible { outline: 3px solid rgba(203, 237, 99, .42); outline-offset: 2px; }
-.rest-presets button.active { border-color: #cbed63; background: #cbed63; color: #17352c; }
-.rest-actions .rest-primary { min-width: 92px; border-color: #cbed63; background: #cbed63; color: #17352c; }
-
 /* Main cards */
 
 .content-card {
@@ -2536,14 +2418,6 @@ onUnmounted(stopRestTimer)
     grid-template-columns: 1fr;
   }
 
-  .rest-timer-card {
-    grid-template-columns: 1fr 1fr;
-  }
-
-  .rest-timer-copy {
-    grid-column: 1 / -1;
-  }
-
   .history-filters { grid-template-columns: 1fr 1fr; }
   .history-search { grid-column: 1 / -1; }
 }
@@ -2587,21 +2461,6 @@ onUnmounted(stopRestTimer)
 
   .save-template-form {
     grid-template-columns: 1fr;
-  }
-
-  .rest-timer-card {
-    padding: 20px;
-    grid-template-columns: 1fr;
-    gap: 16px;
-  }
-
-  .rest-timer-copy {
-    grid-column: auto;
-  }
-
-  .rest-presets button,
-  .rest-actions button {
-    flex: 1;
   }
 
   .suggestion-heading {

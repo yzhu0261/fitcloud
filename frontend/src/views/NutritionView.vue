@@ -274,7 +274,7 @@
               <strong>Your saved meals</strong>
               <span>Load a complete meal, then adjust any food before saving.</span>
             </div>
-            <small>{{ mealTemplates.length }}/8 saved on this device</small>
+            <small>{{ mealTemplates.length }}/8 saved templates</small>
           </div>
           <div class="meal-template-list">
             <article v-for="template in mealTemplates" :key="template.id">
@@ -683,7 +683,7 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted, watch } from 'vue'
+import { ref, computed, onMounted, onUnmounted, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { fetchAuthSession, getCurrentUser, signOut } from 'aws-amplify/auth'
 import UserProfileBadge from '../components/UserProfileBadge.vue'
@@ -698,6 +698,7 @@ import {
   getMealTemplateKey,
   loadMealTemplates,
   saveMealTemplates,
+  syncMealTemplates,
 } from '../services/mealTemplates'
 import {
   clearActivityDraft,
@@ -889,10 +890,17 @@ const repeatNutritionRecord = (record) => {
 const mealTemplateCalories = (template) =>
   template.foods.reduce((total, food) => total + Number(food.calories || 0), 0)
 
+const refreshMealTemplates = async () => {
+  const key = mealTemplateKey.value
+  if (key) mealTemplates.value = await syncMealTemplates(key)
+}
+
 const initializeMealTemplates = async () => {
   try {
-    mealTemplateKey.value = await getMealTemplateKey()
-    mealTemplates.value = loadMealTemplates(mealTemplateKey.value)
+    const key = await getMealTemplateKey()
+    mealTemplates.value = loadMealTemplates(key)
+    mealTemplates.value = await syncMealTemplates(key)
+    mealTemplateKey.value = key
   } catch {
     mealTemplateKey.value = ''
     mealTemplates.value = []
@@ -932,7 +940,7 @@ const savePendingMealTemplate = () => {
   ])
   mealTemplateName.value = ''
   showMealTemplateForm.value = false
-  mealActionNotice.value = `${template.title} was saved to your meal templates on this device.`
+  mealActionNotice.value = `${template.title} was saved to your meal templates.`
 }
 
 const applyMealTemplate = (template) => {
@@ -944,6 +952,7 @@ const applyMealTemplate = (template) => {
 }
 
 const deleteMealTemplate = (template) => {
+  if (!mealTemplateKey.value) return
   const confirmed = window.confirm(`Delete the “${template.title}” meal template?`)
 
   if (!confirmed) return
@@ -1478,12 +1487,14 @@ watch([historySearch, historyDateFrom, historyDateTo], () => {
 
 // Load saved nutrition records when the Nutrition page opens.
 onMounted(() => {
+  window.addEventListener('online', refreshMealTemplates)
   initializeNutritionDraft()
   initializeHydration()
   initializeMealTemplates()
   loadNutrition()
   loadCalorieGoal()
 })
+onUnmounted(() => window.removeEventListener('online', refreshMealTemplates))
 
 const saveNutrition = async () => {
   if (isSaving.value || foods.value.length === 0) return

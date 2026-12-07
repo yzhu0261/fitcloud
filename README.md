@@ -169,9 +169,9 @@ weight in the same table under the reserved `GOAL` sort key, and calculates 7-da
 ## Cloud user data
 
 `backend/user-data` stores small per-user records that previously existed only in
-browser storage. Hydration is the first synced data type; the frontend continues
-to write locally first and falls back to local data when the cloud endpoint is
-unavailable.
+browser storage. Hydration, workout templates, and meal templates use this shared
+sync API. The frontend continues to write locally first and falls back to local
+data when the cloud endpoint is unavailable.
 
 Create an on-demand DynamoDB table named `RepVeltaUserData` with:
 

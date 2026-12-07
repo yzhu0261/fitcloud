@@ -19,13 +19,13 @@ import { clearCurrentUserHydration, syncHydrationHistory } from '../services/hyd
 import {
   clearCurrentUserMealTemplates,
   getMealTemplateKey,
-  loadMealTemplates,
+  syncMealTemplates,
 } from '../services/mealTemplates'
 import { clearCurrentUserWeeklyPlanCache, loadWeeklyPlan } from '../services/weeklyPlan'
 import {
   clearCurrentUserWorkoutTemplates,
   getWorkoutTemplateKey,
-  loadWorkoutTemplates,
+  syncWorkoutTemplates,
 } from '../services/workoutTemplates'
 import {
   deleteUser,
@@ -335,8 +335,8 @@ const downloadAccountData = async () => {
       loadBodyProgress(),
       loadWeeklyPlan(),
       loadCoachConversation(),
-      getWorkoutTemplateKey().then(loadWorkoutTemplates),
-      getMealTemplateKey().then(loadMealTemplates),
+      getWorkoutTemplateKey().then(syncWorkoutTemplates),
+      getMealTemplateKey().then(syncMealTemplates),
       syncHydrationHistory(username.value),
     ])
     const warnings = []

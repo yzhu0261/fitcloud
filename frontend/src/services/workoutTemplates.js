@@ -1,15 +1,8 @@
 import { getCurrentUser } from 'aws-amplify/auth'
+import { createTemplateLibrary } from './templateLibrary.js'
 
 const TEMPLATE_PREFIX = 'repvelta.workout-templates'
 const MAX_TEMPLATES = 8
-
-const getStorage = () => {
-  try {
-    return window.localStorage
-  } catch {
-    return null
-  }
-}
 
 export const getWorkoutTemplateKey = async () => {
   const user = await getCurrentUser()
@@ -36,42 +29,17 @@ const normaliseTemplate = (template) => ({
     : [],
 })
 
-export const loadWorkoutTemplates = (key) => {
-  const storage = getStorage()
-
-  if (!storage || !key) return []
-
-  try {
-    const templates = JSON.parse(storage.getItem(key) || '[]')
-
-    if (!Array.isArray(templates)) return []
-    return templates
+const library = createTemplateLibrary({
+  prefix: 'workout-templates',
+  normalise: (templates) =>
+    (Array.isArray(templates) ? templates : [])
       .map(normaliseTemplate)
       .filter((template) => template.title && template.exercises.length)
-      .slice(0, MAX_TEMPLATES)
-  } catch {
-    storage.removeItem(key)
-    return []
-  }
-}
+      .slice(0, MAX_TEMPLATES),
+})
 
-export const saveWorkoutTemplates = (key, templates) => {
-  const storage = getStorage()
-
-  if (!storage || !key) return []
-
-  const savedTemplates = templates
-    .map(normaliseTemplate)
-    .filter((template) => template.title && template.exercises.length)
-    .slice(0, MAX_TEMPLATES)
-
-  storage.setItem(key, JSON.stringify(savedTemplates))
-  return savedTemplates
-}
-
-export const clearCurrentUserWorkoutTemplates = async () => {
-  const storage = getStorage()
-
-  if (!storage) return
-  storage.removeItem(await getWorkoutTemplateKey())
-}
+export const loadWorkoutTemplates = library.load
+export const saveWorkoutTemplates = library.save
+export const syncWorkoutTemplates = library.sync
+export const clearCurrentUserWorkoutTemplates = async () =>
+  library.clear(await getWorkoutTemplateKey())

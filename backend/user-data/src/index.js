@@ -56,6 +56,7 @@ export const handler = async (event) => {
       const result = await dynamo.send(
         new QueryCommand({
           TableName: tableName,
+          ConsistentRead: true,
           KeyConditionExpression: 'userId = :userId AND begins_with(dataKey, :prefix)',
           ExpressionAttributeValues: {
             ':userId': userId,

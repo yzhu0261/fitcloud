@@ -1,15 +1,8 @@
 import { getCurrentUser } from 'aws-amplify/auth'
+import { createTemplateLibrary } from './templateLibrary.js'
 
 const TEMPLATE_PREFIX = 'repvelta.meal-templates'
 const MAX_TEMPLATES = 8
-
-const getStorage = () => {
-  try {
-    return window.localStorage
-  } catch {
-    return null
-  }
-}
 
 export const getMealTemplateKey = async () => {
   const user = await getCurrentUser()
@@ -35,42 +28,17 @@ const normaliseTemplate = (template) => ({
     : [],
 })
 
-export const loadMealTemplates = (key) => {
-  const storage = getStorage()
-
-  if (!storage || !key) return []
-
-  try {
-    const templates = JSON.parse(storage.getItem(key) || '[]')
-
-    if (!Array.isArray(templates)) return []
-    return templates
+const library = createTemplateLibrary({
+  prefix: 'meal-templates',
+  normalise: (templates) =>
+    (Array.isArray(templates) ? templates : [])
       .map(normaliseTemplate)
       .filter((template) => template.title && template.foods.length)
-      .slice(0, MAX_TEMPLATES)
-  } catch {
-    storage.removeItem(key)
-    return []
-  }
-}
+      .slice(0, MAX_TEMPLATES),
+})
 
-export const saveMealTemplates = (key, templates) => {
-  const storage = getStorage()
-
-  if (!storage || !key) return []
-
-  const savedTemplates = templates
-    .map(normaliseTemplate)
-    .filter((template) => template.title && template.foods.length)
-    .slice(0, MAX_TEMPLATES)
-
-  storage.setItem(key, JSON.stringify(savedTemplates))
-  return savedTemplates
-}
-
-export const clearCurrentUserMealTemplates = async () => {
-  const storage = getStorage()
-
-  if (!storage) return
-  storage.removeItem(await getMealTemplateKey())
-}
+export const loadMealTemplates = library.load
+export const saveMealTemplates = library.save
+export const syncMealTemplates = library.sync
+export const clearCurrentUserMealTemplates = async () =>
+  library.clear(await getMealTemplateKey())
